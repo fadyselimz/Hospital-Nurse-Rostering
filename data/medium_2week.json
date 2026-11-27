@@ -1,0 +1,131 @@
+{
+  "name": "medium_2week",
+  "num_nurses": 12,
+  "num_days": 14,
+  "shift_codes": {
+    "OFF": 0,
+    "DAY": 1,
+    "NIGHT": 2,
+    "ONCALL": 3
+  },
+  "demand": {
+    "DAY": 3,
+    "NIGHT": 2,
+    "ONCALL": 1
+  },
+  "rules": {
+    "max_shifts_per_week": 5,
+    "max_consecutive_nights": 2,
+    "no_day_after_night": true
+  },
+  "nurses": [
+    {
+      "id": 0,
+      "name": "Nurse_1",
+      "level": "senior",
+      "requests_off": [
+        1,
+        11
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Nurse_2",
+      "level": "junior",
+      "requests_off": [
+        10,
+        11
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Nurse_3",
+      "level": "junior",
+      "requests_off": [
+        1,
+        8
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Nurse_4",
+      "level": "senior",
+      "requests_off": [
+        6,
+        9
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Nurse_5",
+      "level": "junior",
+      "requests_off": [
+        0,
+        13
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Nurse_6",
+      "level": "junior",
+      "requests_off": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Nurse_7",
+      "level": "senior",
+      "requests_off": [
+        3,
+        8
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Nurse_8",
+      "level": "junior",
+      "requests_off": [
+        0,
+        9
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Nurse_9",
+      "level": "junior",
+      "requests_off": [
+        3,
+        8
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Nurse_10",
+      "level": "senior",
+      "requests_off": [
+        10,
+        11
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Nurse_11",
+      "level": "junior",
+      "requests_off": [
+        8,
+        11
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Nurse_12",
+      "level": "junior",
+      "requests_off": [
+        3,
+        6
+      ]
+    }
+  ]
+}

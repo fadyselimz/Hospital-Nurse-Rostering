@@ -1,0 +1,87 @@
+{
+  "name": "small_1week",
+  "num_nurses": 8,
+  "num_days": 7,
+  "shift_codes": {
+    "OFF": 0,
+    "DAY": 1,
+    "NIGHT": 2,
+    "ONCALL": 3
+  },
+  "demand": {
+    "DAY": 2,
+    "NIGHT": 1,
+    "ONCALL": 1
+  },
+  "rules": {
+    "max_shifts_per_week": 5,
+    "max_consecutive_nights": 2,
+    "no_day_after_night": true
+  },
+  "nurses": [
+    {
+      "id": 0,
+      "name": "Nurse_1",
+      "level": "senior",
+      "requests_off": [
+        5
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Nurse_2",
+      "level": "junior",
+      "requests_off": [
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Nurse_3",
+      "level": "junior",
+      "requests_off": [
+        0
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Nurse_4",
+      "level": "senior",
+      "requests_off": [
+        5
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Nurse_5",
+      "level": "junior",
+      "requests_off": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Nurse_6",
+      "level": "junior",
+      "requests_off": [
+        1
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Nurse_7",
+      "level": "senior",
+      "requests_off": [
+        1
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Nurse_8",
+      "level": "junior",
+      "requests_off": [
+        1
+      ]
+    }
+  ]
+}

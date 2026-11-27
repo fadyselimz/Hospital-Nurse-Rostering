@@ -1,0 +1,263 @@
+{
+  "name": "large_4week",
+  "num_nurses": 20,
+  "num_days": 28,
+  "shift_codes": {
+    "OFF": 0,
+    "DAY": 1,
+    "NIGHT": 2,
+    "ONCALL": 3
+  },
+  "demand": {
+    "DAY": 4,
+    "NIGHT": 3,
+    "ONCALL": 1
+  },
+  "rules": {
+    "max_shifts_per_week": 5,
+    "max_consecutive_nights": 2,
+    "no_day_after_night": true
+  },
+  "nurses": [
+    {
+      "id": 0,
+      "name": "Nurse_1",
+      "level": "senior",
+      "requests_off": [
+        8,
+        14,
+        18,
+        25,
+        27
+      ]
+    },
+    {
+      "id": 1,
+      "name": "Nurse_2",
+      "level": "junior",
+      "requests_off": [
+        0,
+        5,
+        22,
+        24,
+        25
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Nurse_3",
+      "level": "junior",
+      "requests_off": [
+        4,
+        6,
+        8,
+        10,
+        13
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Nurse_4",
+      "level": "senior",
+      "requests_off": [
+        2,
+        3,
+        10,
+        12,
+        24
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Nurse_5",
+      "level": "junior",
+      "requests_off": [
+        3,
+        8,
+        11,
+        19,
+        27
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Nurse_6",
+      "level": "junior",
+      "requests_off": [
+        1,
+        14,
+        17,
+        23,
+        25
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Nurse_7",
+      "level": "senior",
+      "requests_off": [
+        2,
+        3,
+        9,
+        12,
+        17
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Nurse_8",
+      "level": "junior",
+      "requests_off": [
+        11,
+        19,
+        20,
+        26,
+        27
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Nurse_9",
+      "level": "junior",
+      "requests_off": [
+        1,
+        2,
+        6,
+        18,
+        22
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Nurse_10",
+      "level": "senior",
+      "requests_off": [
+        2,
+        7,
+        9,
+        21,
+        24
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Nurse_11",
+      "level": "junior",
+      "requests_off": [
+        3,
+        7,
+        8,
+        12,
+        27
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Nurse_12",
+      "level": "junior",
+      "requests_off": [
+        5,
+        11,
+        14,
+        20,
+        26
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Nurse_13",
+      "level": "senior",
+      "requests_off": [
+        6,
+        8,
+        11,
+        21,
+        22
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Nurse_14",
+      "level": "junior",
+      "requests_off": [
+        2,
+        5,
+        19,
+        20,
+        21
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Nurse_15",
+      "level": "junior",
+      "requests_off": [
+        5,
+        7,
+        14,
+        17,
+        23
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Nurse_16",
+      "level": "senior",
+      "requests_off": [
+        8,
+        12,
+        17,
+        20,
+        22
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Nurse_17",
+      "level": "junior",
+      "requests_off": [
+        7,
+        10,
+        21,
+        24,
+        26
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Nurse_18",
+      "level": "junior",
+      "requests_off": [
+        1,
+        7,
+        24,
+        25,
+        26
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Nurse_19",
+      "level": "senior",
+      "requests_off": [
+        2,
+        6,
+        8,
+        10,
+        12
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Nurse_20",
+      "level": "junior",
+      "requests_off": [
+        6,
+        10,
+        18,
+        20,
+        22
+      ]
+    }
+  ]
+}
