@@ -66,3 +66,27 @@ def run_ma(inst, pop_size=60, generations=150, ls_iters=100, ls_rate=0.2, fill_k
             return local_search(child, f, cost_fn, inst, ls_iters, rng, fill_k)
         return child, f
     return evolve(inst, pop_size=pop_size, generations=generations, improve=improve, **options)
+    
+if __name__ == "__main__":
+    from common import load_instance, print_schedule
+
+    datasets = [
+        "data/small_1week.json",
+        "data/medium_2week.json",
+        "data/large_4week.json"
+    ]
+
+    for path in datasets:
+        inst, _ = load_instance(path)
+
+        result = run_ma(inst, seed=42)
+
+        print("\n" + "=" * 50)
+        print("MA Schedule:", path)
+        print("=" * 50)
+
+        print_schedule(result["grid"], inst)
+
+        print("Cost:", result["cost"])
+        print("Hard violations:", result["hard"])
+        print("Soft penalty:", result["soft"])
