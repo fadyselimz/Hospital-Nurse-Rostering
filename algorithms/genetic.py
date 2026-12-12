@@ -155,3 +155,27 @@ def evolve(inst, pop_size=60, generations=200, pc=0.9, pm=0.01, tournament_k=3, 
 
 def run_ga(inst, pop_size=60, generations=200, **options):
     return evolve(inst, pop_size=pop_size, generations=generations, **options)
+    
+if __name__ == "__main__":
+    from common import load_instance, print_schedule
+
+    datasets = [
+        "data/small_1week.json",
+        "data/medium_2week.json",
+        "data/large_4week.json"
+    ]
+
+    for path in datasets:
+        inst, _ = load_instance(path)
+
+        result = run_ga(inst, seed=42)
+
+        print("\n" + "=" * 50)
+        print("GA Schedule:", path)
+        print("=" * 50)
+
+        print_schedule(result["grid"], inst)
+
+        print("Cost:", result["cost"])
+        print("Hard violations:", result["hard"])
+        print("Soft penalty:", result["soft"])
