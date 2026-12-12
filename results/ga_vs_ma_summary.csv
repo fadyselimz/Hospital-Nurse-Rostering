@@ -1,0 +1,10 @@
+dataset,algo,cost,hard,soft,time_s,evals
+large_4week,GA,4388.5,4.0,388.5,1.2,2320.0
+large_4week,GA (equal evals),142.5,0.0,142.5,25.6,39180.0
+large_4week,MA,76.0,0.0,76.0,26.6,39178.0
+medium_2week,GA,71.5,0.0,71.5,0.8,2320.0
+medium_2week,GA (equal evals),23.0,0.0,23.0,11.6,35190.0
+medium_2week,MA,2.0,0.0,2.0,14.6,35197.5
+small_1week,GA,22.5,0.0,22.5,0.6,2320.0
+small_1week,GA (equal evals),7.0,0.0,7.0,5.6,25386.0
+small_1week,MA,2.0,0.0,2.0,6.7,25381.5

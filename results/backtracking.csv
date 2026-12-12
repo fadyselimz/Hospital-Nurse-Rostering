@@ -1,0 +1,4 @@
+dataset,status,nodes,backtracks,time_s,hard,soft
+small_1week,solved,29,1,0.0009,0,2
+medium_2week,solved,93,9,0.0016,0,9
+large_4week,solved,247,23,0.0077,0,17
