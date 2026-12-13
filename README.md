@@ -1,1 +1,475 @@
-# Hospital-Nurse-Rostering
+# RosterLab | Hospital Nurse Rostering
+
+**AI310 / CS361 — Artificial Intelligence · Fall 2026 · Project 18**
+
+An academic implementation and experimental comparison of **Backtracking Search**, a **Genetic Algorithm (GA)**, and a **Memetic Algorithm (MA)** for the Hospital Nurse Rostering Problem (NRP). The system assigns nurses to Day, Night, On-call, or Off shifts, assesses schedule feasibility and quality using a shared evaluator, and investigates the trade-off between computational effort and solution quality.
+
+The project is a research and teaching prototype, not a production clinical scheduling system.
+
+## Table of contents
+
+1. [Project overview](#1-project-overview)
+2. [Main functionalities](#2-main-functionalities)
+3. [System architecture](#3-system-architecture)
+4. [Dataset](#4-dataset)
+5. [Problem representation and constraints](#5-problem-representation-and-constraints)
+6. [Implemented AI algorithms](#6-implemented-ai-algorithms)
+7. [Experiments and results](#7-experiments-and-results)
+8. [Graphical user interface](#8-graphical-user-interface)
+9. [Development platform and repository structure](#9-development-platform-and-repository-structure)
+10. [Installation and usage](#10-installation-and-usage)
+11. [Limitations and future work](#11-limitations-and-future-work)
+12. [Academic foundations and related applications](#12-academic-foundations-and-related-applications)
+13. [Conclusion](#13-conclusion)
+
+## 1. Project overview
+
+Nurse rostering is a combinatorial scheduling problem in which a workforce must cover required shifts over a planning horizon while complying with mandatory scheduling rules and accommodating staff preferences. As the number of nurses and days increases, the number of possible rosters grows exponentially.
+
+The project addresses three complementary research questions:
+
+- How efficiently can systematic constraint-based search construct a feasible roster?
+- How effectively can evolutionary search reduce scheduling penalties within a fixed generation budget?
+- Does problem-specific local search improve evolutionary solution quality when fitness evaluation budgets are approximately matched?
+
+All three solvers use the same problem instances and evaluation model. Backtracking seeks the first feasible roster; GA and MA minimize a weighted scheduling cost. None of the three implementations guarantees a globally optimal soft-constraint cost.
+
+## 2. Main functionalities
+
+| Functionality | Description |
+| --- | --- |
+| Scenario configuration | Select a benchmark or define nurse count, planning horizon, staffing demand and rule limits. |
+| Nurse profiles | Specify names, senior/junior levels and requested days off. |
+| Schedule generation | Execute the three required AI solvers using a common instance. |
+| Constraint evaluation | Measure hard violations, weighted soft penalties, total cost and feasibility. |
+| Timetable visualization | Display nurse-by-day schedules and staffing coverage in the RosterLab GUI. |
+| Performance comparison | Compare runtime, solution quality and solver-specific search statistics. |
+| Convergence analysis | Display separate GA and MA performance curves across generations, plus comparative curves. |
+| Experimental benchmarking | Run repeated seeded experiments, approximate equal-evaluation comparisons and parameter sensitivity studies. |
+| Data and results export | Store instances as JSON; export experimental metrics, plots and GUI roster/metric CSV files. |
+
+The GUI features describe the separately developed RosterLab application. It must be included in `app.py` before those interactive features can be used (see [installation](#10-installation-and-usage)).
+
+## 3. System architecture
+
+```mermaid
+flowchart TD
+    U[User configuration / RosterLab GUI] --> V[GUI input validation]
+    D[Synthetic data generator] --> J[JSON benchmark instances]
+    J --> V
+    J --> E[Experiment runner]
+    X[Experiment settings and seeds] --> E
+    V --> I[Shared problem instance and roster encoding]
+    E --> I
+    I --> BT[Backtracking search]
+    I --> GA[Genetic algorithm]
+    I --> MA[Memetic algorithm]
+    GA -. Shared evolutionary engine .-> MA
+    GA <-->|Fitness during search| EV[Shared evaluator]
+    MA <-->|Fitness and local search| EV
+    BT --> R[Result collection and final evaluation]
+    GA --> R
+    MA --> R
+    EV --> R
+    R --> O[Interactive timetables and performance]
+    R --> P[Experimental CSV files and plots]
+```
+
+The architecture separates problem data, search logic, constraint evaluation and presentation. `evaluator.py` is the common numerical scoring model; Backtracking additionally enforces hard rules during construction. The Memetic Algorithm reuses `evolve()` from the GA implementation and supplies a local improvement callback. The GUI and experiment runner are separate entry points, not additional scheduling algorithms.
+
+## 4. Dataset
+
+Three synthetic benchmark instances are generated by [`generate_data.py`](generate_data.py) using a deterministic pseudo-random generator seeded with **42**.
+
+| Instance | Nurses (N) | Days (D) | Daily demand (Day / Night / On-call) | Required assignments | Workload ratio |
+| --- | ---: | ---: | --- | ---: | ---: |
+| [Small](data/small_1week.json) | 8 | 7 | 2 / 1 / 1 | 28 | 70% |
+| [Medium](data/medium_2week.json) | 12 | 14 | 3 / 2 / 1 | 84 | 70% |
+| [Large](data/large_4week.json) | 20 | 28 | 4 / 3 / 1 | 224 | 56% |
+
+For these full-week benchmarks, workload ratio is total required shift assignments divided by the available weekly shift capacity, `N × 5 × number of weeks`.
+
+Each JSON instance contains a workforce size, planning horizon, shift codes, daily shift demands, scheduling rules, and nurse profiles (`id`, `name`, `level`, `requests_off`). IDs and requested day indices are zero-based in JSON; the GUI displays days starting at 1.
+
+Synthetic data was chosen for reproducibility, controlled variation in instance size and workload, and compatibility with the simplified evaluator. Public nurse rostering benchmarks do exist; they were not used in the reported experiments. Their richer constraint models would require a faithful adapter and potentially evaluator extensions. See [Nurse Rostering Benchmark Instances](https://www.schedulingbenchmarks.org/nrp/) for a public alternative.
+
+## 5. Problem representation and constraints
+
+### 5.1 States, actions and state space
+
+A roster is represented by an integer matrix `Grid[N, D]`, where each row represents a nurse and each column represents a day.
+
+| Code | Shift |
+| ---: | --- |
+| 0 | OFF |
+| 1 | DAY |
+| 2 | NIGHT |
+| 3 | ON-CALL |
+
+A single shift code per cell structurally prevents assigning two shifts to the same nurse on the same day. This is an encoding property, not an eighth penalty term.
+
+| Aspect | Backtracking | GA | MA |
+| --- | --- | --- | --- |
+| State | Partial roster and assignment counters | Complete roster chromosome | Complete roster chromosome |
+| Initial state | All-zero grid and required shift slots | Random population | Random population |
+| Actions | Assign and unassign a nurse | Selection, crossover, mutation and replacement | GA operations plus local modifications |
+| Goal | First roster satisfying all hard constraints | Minimize weighted cost | Minimize weighted cost with local refinement |
+
+The unconstrained space of complete roster matrices contains **4^(N × D)** possibilities: `4^56`, `4^168`, and `4^560` for the small, medium and large instances. This includes invalid rosters; Backtracking instead explores a constrained tree of required shift-slot assignments.
+
+### 5.2 Hard and soft constraints
+
+The seven penalty terms below correspond exactly to [`evaluator.py`](evaluator.py).
+
+| ID | Constraint | Type | Violation or penalty unit | Weight |
+| --- | --- | --- | --- | ---: |
+| H1 | Missing staff | Hard | Each missing assignment below daily shift demand | 1000 |
+| H2 | Night-to-Day transition | Hard | Each Night shift followed by a Day shift the next day | 1000 |
+| H3 | Maximum weekly shifts | Hard | Each shift above the weekly limit in a non-overlapping seven-day block | 1000 |
+| S1 | Requested days off | Soft | Each requested day off assigned a working shift | 5 |
+| S2 | Consecutive Night shifts | Soft | Each Night shift beyond the preferred consecutive limit | 3 |
+| S3 | Workload fairness | Soft | Difference between the highest and lowest total number of working shifts | 2 |
+| S4 | Overstaffing | Soft | Each assignment above the required daily shift demand | 1 |
+
+Default weekly limit: **5 shifts**. Default preferred consecutive Night limit: **2**. The Night-to-Day prohibition is always applied in the current engine. Senior/junior levels restrict a particular MA swap operator; the evaluator does not enforce a separate skill-coverage requirement.
+
+### 5.3 Fitness function and feasibility
+
+Let H1–H3 and S1–S4 denote the unweighted counts (or workload gap) described above:
+
+```text
+H = H1 + H2 + H3
+S = 5*S1 + 3*S2 + 2*S3 + S4
+Cost(Grid) = 1000*H + S
+Feasible   = (H == 0)
+```
+
+`evaluate()` returns `(hard, soft)`, `cost()` combines them, and `is_valid()` checks feasibility. A high hard-constraint weight strongly discourages violations but is not an unconditional mathematical guarantee that every feasible roster outranks every infeasible roster for arbitrarily sized inputs. Feasibility must be checked explicitly.
+
+## 6. Implemented AI algorithms
+
+### 6.1 Backtracking Search
+
+**Type:** deterministic, systematic constraint satisfaction search.
+
+Source: [`algorithms/backtracking.py`](algorithms/backtracking.py) — `Backtracking` class and `solve()`.
+
+The algorithm constructs required shift slots in chronological order, using Night → Day → On-call within a day. It filters candidates using hard rules, orders them by a preference heuristic, assigns a nurse and recursively explores the next slot. If a branch fails, it undoes the assignment and tries another candidate.
+
+Implemented improvements:
+
+- **Constraint checking:** reject multiple assignments per day, prohibited Night-to-Day transitions, and excessive weekly shifts.
+- **Capacity pruning:** reject a branch if remaining required assignments exceed remaining weekly capacity.
+- **Symmetry breaking:** choose nurse IDs in increasing order for interchangeable slots of the same day and shift.
+- **Heuristic ordering:** prefer nurses without a day-off request, avoid long Night streaks, and favor nurses with fewer assigned shifts.
+
+The solver stops at the first feasible schedule, at search exhaustion, or at the time limit. It returns `solved`, `infeasible`, or `timeout`, along with visited nodes, backtracks and runtime. A timeout is not a proof of infeasibility. Completeness assumes valid inputs, no premature termination, and sufficient recursion resources. Exact staffing is a property of its constructive slot-based search; the shared evaluator requires only minimum staffing and penalizes excess as a soft constraint.
+
+### 6.2 Genetic Algorithm (GA)
+
+**Type:** stochastic, population-based evolutionary metaheuristic.
+
+Source: [`algorithms/genetic.py`](algorithms/genetic.py) — `run_ga()` and `evolve()`.
+
+Each individual is a complete roster. Initial shift codes are sampled independently with probabilities OFF 0.35, DAY 0.25, NIGHT 0.25 and ON-CALL 0.15. The population is scored, evolved through parent selection, crossover and mutation, and reduced to the next generation by survivor selection. The best individual in the final population is returned.
+
+| Stage | Implemented options | Default operator |
+| --- | --- | --- |
+| Parent selection | Tournament, roulette wheel, rank | Tournament (k = 3) |
+| Crossover | Nurse rows, uniform cell, day cut | Nurse rows |
+| Mutation | Mixed, cell, swap days, swap nurses | Mixed |
+| Survivor selection | Generational replacement, (μ + λ) | Generational |
+| Elitism | Configurable elite count | 2 (generational mode) |
+
+The engine defaults include population 60, GA generations 200, crossover probability 0.9 and mutation parameter 0.01. Experiment and GUI settings are distinct. Genetic operators can produce infeasible schedules; fitness penalties encourage but do not guarantee feasibility. Evolution is sequential at the implementation level, not parallel processing.
+
+### 6.3 Design of the local search
+
+The local search in [`algorithms/memetic.py`](algorithms/memetic.py) operates on individual offspring and uses three stochastic neighborhood families:
+
+| Move family | Probability | Operation |
+| --- | ---: | --- |
+| Staffing correction | 40% | Select a shortage or excess; fill a gap using up to `fill_k` candidate evaluations or release a nurse from an overstaffed shift. |
+| Same-level nurse swap | 40% | Exchange shift codes of two nurses of the same seniority on a selected day. |
+| Same-nurse day swap | 20% | Exchange two day assignments of the same nurse. |
+
+A proposed change is accepted if `new_cost <= current_cost`; otherwise modified cells are restored. Some iterations are skipped if no applicable move exists. The procedure accepts neutral moves and may still become trapped on local optima or plateaus.
+
+### 6.4 Memetic Algorithm (MA)
+
+**Type:** stochastic hybrid evolutionary metaheuristic combining GA with local search.
+
+Source: [`algorithms/memetic.py`](algorithms/memetic.py) — `run_ma()` and `local_search()`.
+
+MA uses the same `evolve()` engine as GA. After mutation and initial offspring evaluation, a callback probabilistically applies local refinement before survivor selection. Default MA parameters are `ls_rate = 0.2`, `ls_iters = 100`, `fill_k = 4`. Its standalone solver defaults to population 60 and 150 generations.
+
+The local search uses the same counted fitness function, so the additional candidate evaluations are included in performance statistics. MA is not guaranteed to return a feasible or globally optimal roster; its advantage must be assessed experimentally.
+
+### 6.5 Comparative analysis
+
+| Criterion | Backtracking | GA | MA |
+| --- | --- | --- | --- |
+| Search philosophy | Construct and reject invalid assignments | Evolve a population | Evolve and locally refine |
+| Hard constraints | Enforced during search | Penalized | Penalized and targeted through local moves |
+| Soft constraints | Candidate ordering only | Fitness optimization | Fitness optimization plus local improvement |
+| Randomness | None in search | Seeded | Seeded |
+| Termination | Solution, exhaustion or timeout | Generation limit | Generation limit |
+| Successful solution guaranteed feasible | Yes | No | No |
+| Can prove infeasibility | Yes, if search is exhausted | No | No |
+| Main advantage | Feasibility and strong performance on flexible instances | Flexible exploration with bounded generation count | Targeted improvement beyond genetic operators |
+| Main limitation | Exponential worst-case growth | May retain violations and converge prematurely | Additional evaluations and tuning overhead |
+
+For N nurses, D days, L required slots, P individuals and G generations, the Backtracking search tree has an exponential upper bound O(N^L), excluding per-node processing. The main GA evaluation work is approximately O(PGND) for fixed operator parameters. With I local iterations, probability q of refinement and K candidate checks per staffing move, MA's expected dominant evaluation work is approximately O(PGND × [1 + qI(K+1)]). These estimates omit sorting and other operator overhead; they are not measured runtime predictions. GA and MA population storage scales as O(PND), plus O(G) history and temporary data. Backtracking stores the grid, counters and recursive candidate lists.
+
+## 7. Experiments and results
+
+[`experiment.py`](experiment.py) implements reproducible benchmarking, separate generation plots, approximately equal fitness-evaluation comparisons and sensitivity studies.
+
+### 7.1 Experimental protocol
+
+| Setting | Saved baseline (quick mode) | Full-mode configuration |
+| --- | ---: | ---: |
+| Population | 40 | 60 |
+| Generations (standard GA and MA) | 60 | 150 |
+| Evolutionary seeds | 2 (0, 1) | 5 (0–4) |
+| Crossover probability | 0.9 | 0.9 |
+| Mutation parameter | 0.01 | 0.01 |
+| Elite count | 2 | 2 |
+| MA local search rate / iterations / fill candidates | 0.2 / 100 / 4 | 0.2 / 100 / 4 |
+| Backtracking time limit in benchmark runner | 20 s | 20 s |
+
+The numerical results below are the saved **quick-mode** results in the repository, not results obtained from the GUI's 150-generation default or a new full experiment. Backtracking results are deterministic single runs; GA and MA values are means over two runs. Wall-clock times are machine-dependent.
+
+### 7.2 Baseline comparison across all three solvers
+
+Lower cost and runtime are better, but a schedule with hard violations is not feasible regardless of its speed.
+
+| Dataset | Algorithm | Hard violations | Soft penalty | Total cost | Runtime (s) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Small | Backtracking | 0 | 2 | 2 | 0.0009 |
+| Small | GA | 0 | 22.5 | 22.5 | 0.6 |
+| Small | MA | 0 | 2 | 2 | 6.7 |
+| Medium | Backtracking | 0 | 9 | 9 | 0.0016 |
+| Medium | GA | 0 | 71.5 | 71.5 | 0.8 |
+| Medium | MA | 0 | 2 | 2 | 14.6 |
+| Large | Backtracking | 0 | 17 | 17 | 0.0077 |
+| Large | GA | 4 | 388.5 | 4388.5 | 1.2 |
+| Large | MA | 0 | 76 | 76 | 26.6 |
+
+Backtracking was fastest on these baseline instances and obtained the lowest cost on the large instance. MA matched Backtracking on the small instance and improved its average cost on the medium instance. Standard GA was infeasible in both recorded large-instance runs. These results do not establish a universally superior solver.
+
+### 7.3 Separate GA and MA performance across generations
+
+The repository contains separate convergence figures for each evolutionary solver, including the best cost across seeds, population mean cost and variation band. The vertical scale is `log10(cost + 1)`.
+
+| Genetic Algorithm — Large | Memetic Algorithm — Large |
+| --- | --- |
+| ![GA large-instance generation curve](results/ga_generations_large_4week.png) | ![MA large-instance generation curve](results/ma_generations_large_4week.png) |
+
+Additional figures: [GA small](results/ga_generations_small_1week.png) · [GA medium](results/ga_generations_medium_2week.png) · [MA small](results/ma_generations_small_1week.png) · [MA medium](results/ma_generations_medium_2week.png).
+
+### 7.4 Approximately equal evaluation budgets
+
+With generational replacement and elite count E, GA evaluates `P + G(P − E)` schedules. MA additionally evaluates local moves and candidate repairs. Consequently, comparing equal generation counts does not equate computational effort.
+
+The experiment runner estimates the number of GA generations required to approximate the mean MA evaluation budget, then reruns GA. It is an approximate match of fitness evaluations, not an exact match of runtime or all computational operations.
+
+| Dataset | GA cost (matched) | MA cost | GA evaluations | MA evaluations | GA time (s) | MA time (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Small | 7 | 2 | 25,386 | 25,381.5 | 5.6 | 6.7 |
+| Medium | 23 | 2 | 35,190 | 35,197.5 | 11.6 | 14.6 |
+| Large | 142.5 | 76 | 39,180 | 39,178 | 25.6 | 26.6 |
+
+MA achieved lower average costs than matched-budget GA on these three instances. Both configurations recorded zero hard violations in these runs. The result supports the value of local search for the tested configurations, not a general performance guarantee.
+
+![Large-instance convergence by generations and fitness evaluations](results/convergence_large_4week.png)
+
+### 7.5 Discussion and parameter sensitivity
+
+The sensitivity study varies parent selection, crossover, mutation, population size, local search, survivor selection and elitism. The following observations use the saved [`effects.csv`](results/effects.csv) rather than assuming all archived plots share the same settings.
+
+| Factor | Observation in saved quick-mode results |
+| --- | --- |
+| Parent selection | Tournament k = 7 achieved the lowest total cost (1368.5) among the tested selection methods, but neither run was feasible. |
+| Crossover | Nurse-row crossover achieved the lowest mean total cost (4388.5) among the three approaches. |
+| Mutation | Cell-only mutation at 0.01 achieved the lowest total cost (3925), while 0.002 had the lowest soft penalty. All tested configurations retained hard violations. |
+| Population size | Population 120 achieved the lowest standard-budget total cost (1411.5); under the two approximately matched-budget alternatives, population 20 outperformed 120. |
+| Local search | 200 local iterations obtained mean cost 146 with zero hard violations. However, default MA at the shorter sensitivity horizon (1302.5) was worse than matched GA (284.5). |
+| Survivor selection | (μ + λ) achieved lower total cost (2397.5) than generational replacement with two elites (4388.5). Evaluation counts differed slightly. |
+| Elitism | Six elites achieved lower total cost (3440) than two (4388.5); two elites achieved a lower soft penalty. Evaluation counts differed. |
+
+Archived sensitivity figures: [selection](results/effects_selection.png) · [crossover](results/effects_crossover.png) · [mutation](results/effects_mutation.png) · [population](results/effects_population.png) · [local search](results/effects_local_search.png) · [survivors](results/effects_survivors.png) · [elitism](results/effects_elitism.png).
+
+**Reproducibility note:** Some original sensitivity figures appear to use larger evaluation budgets than the saved quick-mode tables. They should not be treated as plots of the exact same runs without regeneration. The report retains the original figures; rerun the experiment script to produce a consistent set if required.
+
+The team report also records supplementary Backtracking ablation and workload experiments: search effort increased from 529 nodes at 84% workload to 111,172 at 91%, and the 98% case reached a 20-second timeout. These are separately reported tests, not outputs of the current `experiment.py` baseline runner. They illustrate the effect of tight capacity but do not establish GA/MA performance on those same high-load cases.
+
+### 7.6 Result files
+
+- [`backtracking.csv`](results/backtracking.csv): status, nodes, backtracks, runtime and penalties.
+- [`ga_vs_ma_runs.csv`](results/ga_vs_ma_runs.csv): individual seeded evolutionary runs.
+- [`ga_vs_ma_summary.csv`](results/ga_vs_ma_summary.csv): aggregated comparison.
+- [`effects.csv`](results/effects.csv): sensitivity results.
+- `ga_generations_*.png`, `ma_generations_*.png`, `ga_equal_generations_*.png`: separate generation curves.
+- `convergence_*.png`, `effects_*.png`, `roster_MA_*.png`: comparison, sensitivity and example roster figures.
+
+## 8. Graphical user interface
+
+RosterLab is a Python Tkinter desktop interface with a Rose & Plum theme and four main views. It runs solvers sequentially in a background worker and transfers results through a thread-safe queue, keeping the interface responsive without making the solvers compete during timing.
+
+| View | Inputs or outputs |
+| --- | --- |
+| Configure | Benchmark/custom instance, nurse profiles, preferences and algorithm parameters. |
+| Scheduling rules | Seven evaluator constraints with descriptions and penalty weights; editable weekly and preferred Night limits. |
+| Timetables | Individual solver rosters, coverage, feasibility, constraint diagnostics and CSV export. |
+| Performance | Cost, runtime, penalties, nodes/backtracks, fitness evaluations, separate convergence plots and comparative plots. |
+
+**GUI defaults:** Large benchmark (20 nurses, 28 days, demand 4/3/1), 40 individuals, 150 generations for GA and MA, seed 42 and Backtracking timeout of 10 s. Quick demo defaults use 40 individuals and 60 generations. The GUI supports custom scenarios and JSON import/export; it validates fields and warns about insufficient capacity. Its recursion guard limits required shift slots to 800.
+
+The following is an example **MA roster visualization from the saved benchmark**, not a GUI screenshot:
+
+![Example MA roster, large dataset](results/roster_MA_large_4week.png)
+
+The GUI comparison is for a single submitted scenario. Multi-seed and approximately equal-evaluation experiments are conducted separately through `experiment.py`. Infeasible evolutionary schedules and Backtracking timeouts are identified explicitly; the interface must not present these as valid schedules.
+
+## 9. Development platform and repository structure
+
+| Technology | Purpose |
+| --- | --- |
+| Python 3 | Algorithm implementation and application logic |
+| NumPy | Roster matrices, random sampling and vectorized evaluation |
+| Pandas | Experimental aggregation and CSV output |
+| Matplotlib | Generation curves, comparative charts and roster visualization |
+| Tkinter / ttk | Desktop GUI |
+| Threading / Queue | Responsive UI and safe result transfer |
+| JSON / CSV | Benchmark input and portable results |
+| Git / GitHub | Source control and collaboration |
+
+```text
+Hospital-Nurse-Rostering/
+├── algorithms/
+│   ├── backtracking.py     # Constructive constraint search
+│   ├── genetic.py          # Evolution engine and genetic operators
+│   └── memetic.py          # Local search and MA wrapper
+├── data/
+│   ├── small_1week.json
+│   ├── medium_2week.json
+│   └── large_4week.json
+├── results/                # Saved numerical results and plots
+├── app.py                  # RosterLab GUI (install final version if empty)
+├── common.py               # Instance loading and console formatting
+├── evaluator.py            # Shared constraints and fitness function
+├── experiment.py           # Benchmarking and sensitivity studies
+├── generate_data.py        # Reproducible synthetic data generation
+└── README.md
+```
+
+## 10. Installation and usage
+
+Run commands from the repository root. On Windows (PowerShell):
+
+```powershell
+git clone https://github.com/fadyselimz/Hospital-Nurse-Rostering.git
+cd Hospital-Nurse-Rostering
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install numpy pandas matplotlib
+```
+
+Using the virtual environment's Python directly avoids activation-policy issues. On macOS/Linux use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`. A desktop environment with Tk support is required for the GUI.
+
+### 10.1 Run the GUI
+
+The finalized RosterLab GUI was developed separately from the original solver modules. **If `app.py` in your checkout is empty, replace it with the team's final GUI file before executing this command.**
+
+```powershell
+.\.venv\Scripts\python.exe -m tkinter
+.\.venv\Scripts\python.exe app.py
+```
+
+Load the default or a custom scenario, review scheduling rules, select **Run all 3 algorithms**, then inspect Timetables and Performance. The application does not require an internet connection once dependencies and data are installed.
+
+### 10.2 Run the solvers directly
+
+```powershell
+.\.venv\Scripts\python.exe algorithms/backtracking.py data/small_1week.json
+.\.venv\Scripts\python.exe -m algorithms.genetic
+.\.venv\Scripts\python.exe -m algorithms.memetic
+```
+
+The GA and MA command-line entry points run the three bundled instances using their standalone defaults. For custom parameters, import `run_ga()` or `run_ma()` from the appropriate module.
+
+### 10.3 Generate data and run experiments
+
+```powershell
+# Regenerate all three synthetic instances (overwrites bundled JSON files)
+.\.venv\Scripts\python.exe generate_data.py
+
+# Quick benchmark and parameter sensitivity studies
+.\.venv\Scripts\python.exe experiment.py --quick
+
+# Only the main comparison, with reduced settings
+.\.venv\Scripts\python.exe experiment.py --quick --main-only
+
+# Only sensitivity studies, with reduced settings
+.\.venv\Scripts\python.exe experiment.py --quick --effects-only
+
+# Full experiment suite (more seeds / generations)
+.\.venv\Scripts\python.exe experiment.py
+```
+
+Experiments write into `results/` and overwrite corresponding CSV and PNG files. Preserve a copy of the submitted results before rerunning. Full experiments can take substantially longer than quick mode.
+
+### 10.4 Programmatic example
+
+```python
+from common import load_instance
+from evaluator import evaluate
+from algorithms.backtracking import solve
+from algorithms.genetic import run_ga
+from algorithms.memetic import run_ma
+
+inst, _ = load_instance("data/small_1week.json")
+
+grid, stats = solve(inst, time_limit=20)
+print("BT:", stats, evaluate(grid, inst) if grid is not None else None)
+
+for name, solver in [("GA", run_ga), ("MA", run_ma)]:
+    result = solver(inst, pop_size=40, generations=60, seed=42)
+    print(name, result["cost"], "feasible:", result["hard"] == 0)
+```
+
+## 11. Limitations and future work
+
+- Backtracking may become computationally expensive near tight staffing capacity and does not optimize soft cost after obtaining the first feasible roster.
+- GA and MA may terminate with infeasible schedules, particularly under restricted evaluation budgets. Neither guarantees global optimality.
+- MA incurs additional computational overhead and is sensitive to local search settings.
+- The saved quick-mode evolutionary study uses two seeds; broader repeated experiments and additional difficult instances are needed for stronger statistical conclusions.
+- The current model assumes constant daily demand, a simplified rest rule, seven-day workload blocks and equal shift workload units. It does not implement individual contracts, full legal rest requirements, or mandatory seniority coverage.
+- Future work could include public benchmark adaptation, more realistic staffing rules, constraint-aware initialization, improved genetic operators and local-search budget control, followed by independent validation. These are proposals, not additional algorithms implemented in this project.
+
+## 12. Academic foundations and related applications
+
+The project documentation reviews six research papers. The connections below describe how their concepts relate to the actual implementation; they do not imply that the original published algorithms or datasets were reproduced.
+
+| Reference | Connection to RosterLab |
+| --- | --- |
+| Burke et al. (2004), *The state of the art of nurse rostering*, Journal of Scheduling 7, 441–499. | Hard/soft constraint distinction and nurse rostering formulation. |
+| Ernst et al. (2004), *Staff scheduling and rostering: A review of applications, methods and models*, EJOR 153, 3–27. | Staff demand, shift assignment and scheduling-system structure. |
+| Cheang et al. (2003), *Nurse rostering problems — A bibliographic survey*, EJOR 151, 447–460. | Classification of nurse rostering models and solution approaches. |
+| Haralick & Elliott (1980), *Increasing tree search efficiency for constraint satisfaction problems*, Artificial Intelligence 14, 263–313. | Look-ahead and heuristic search ordering; our capacity pruning is a project-specific necessary-condition check. |
+| Aickelin & Dowsland (2004), *An indirect genetic algorithm for a nurse-scheduling problem*, Computers & Operations Research 31, 761–778. | Evolutionary scheduling and operator design; our implementation uses direct matrix encoding, not their indirect decoder. |
+| Burke et al. (2001), *A memetic approach to the nurse rostering problem*, Applied Intelligence 15, 199–214. | Combining evolutionary exploration and problem-specific local refinement. |
+
+Supporting foundations: Holland (1975), *Adaptation in Natural and Artificial Systems*; Goldberg (1989), *Genetic Algorithms in Search, Optimization, and Machine Learning*; Moscato (1989), *Towards Memetic Algorithms*.
+
+The related commercial application discussed in the project report is [QGenda Nurse & Staff Scheduling](https://www.qgenda.com/nurse-and-staff-scheduling-software/). Both address nurse scheduling and workforce requirements; RosterLab is distinct in exposing three AI solvers, penalty calculations, experimental controls and convergence analysis for academic evaluation. No claim is made that QGenda uses these same internal algorithms or that RosterLab offers equivalent clinical or enterprise capabilities.
+
+See the team's full project documentation for the expanded literature review, market comparison, algorithm flowcharts, experimental discussion and individual team contributions.
+
+## 13. Conclusion
+
+The implementation demonstrates three different AI search strategies under one nurse rostering model. Backtracking provides systematic feasibility search, GA offers flexible population-based optimization, and MA combines evolutionary search with targeted local improvement. The saved results show that local search can improve evolutionary solution quality under approximately matched evaluation budgets, while Backtracking is especially efficient on the tested flexible baseline instances. The most appropriate approach depends on constraint tightness, the available computational budget and the required quality of the final roster.
+
+---
+
+**Course:** AI310 / CS361 — Artificial Intelligence | **Project:** 18 — Hospital Nurse Rostering | **Academic purpose:** Comparative study of Backtracking, GA and MA.
