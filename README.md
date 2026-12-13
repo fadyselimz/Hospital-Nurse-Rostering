@@ -20,7 +20,8 @@ The project is a research and teaching prototype, not a production clinical sche
 10. [Installation and usage](#10-installation-and-usage)
 11. [Limitations and future work](#11-limitations-and-future-work)
 12. [Academic foundations and related applications](#12-academic-foundations-and-related-applications)
-13. [Conclusion](#13-conclusion)
+13. [Project documentation](#13-project-documentation)
+14. [Conclusion](#14-conclusion)
 
 ## 1. Project overview
 
@@ -48,7 +49,7 @@ All three solvers use the same problem instances and evaluation model. Backtrack
 | Experimental benchmarking | Run repeated seeded experiments, approximate equal-evaluation comparisons and parameter sensitivity studies. |
 | Data and results export | Store instances as JSON; export experimental metrics, plots and GUI roster/metric CSV files. |
 
-The GUI features describe the separately developed RosterLab application. It must be included in `app.py` before those interactive features can be used (see [installation](#10-installation-and-usage)).
+The interactive features are provided by the RosterLab desktop application in `app.py` (see [installation](#10-installation-and-usage)).
 
 ## 3. System architecture
 
@@ -355,13 +356,19 @@ Hospital-Nurse-Rostering/
 │   ├── small_1week.json
 │   ├── medium_2week.json
 │   └── large_4week.json
+├── docs/                   # Project documentation and system diagram
+│   ├── Project_Report.docx
+│   ├── Project_Report.pdf
+│   └── System_Level_Block_Diagram.png
 ├── results/                # Saved numerical results and plots
-├── app.py                  # RosterLab GUI (install final version if empty)
+├── app.py                  # RosterLab GUI
 ├── common.py               # Instance loading and console formatting
 ├── evaluator.py            # Shared constraints and fitness function
 ├── experiment.py           # Benchmarking and sensitivity studies
 ├── generate_data.py        # Reproducible synthetic data generation
-└── README.md
+├── requirements.txt        # Third-party Python dependencies
+├── README.md
+└── .gitignore
 ```
 
 ## 10. Installation and usage
@@ -372,14 +379,16 @@ Run commands from the repository root. On Windows (PowerShell):
 git clone https://github.com/fadyselimz/Hospital-Nurse-Rostering.git
 cd Hospital-Nurse-Rostering
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install numpy pandas matplotlib
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+The `requirements.txt` file lists NumPy, Pandas and Matplotlib. Install it from the repository root. Tkinter and the other standard-library modules do not require separate pip packages; Tk support must be available in your Python installation. Dependency versions are currently unpinned.
 
 Using the virtual environment's Python directly avoids activation-policy issues. On macOS/Linux use `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`. A desktop environment with Tk support is required for the GUI.
 
 ### 10.1 Run the GUI
 
-The finalized RosterLab GUI was developed separately from the original solver modules. **If `app.py` in your checkout is empty, replace it with the team's final GUI file before executing this command.**
+Run the desktop application from the repository root after installing the dependencies:
 
 ```powershell
 .\.venv\Scripts\python.exe -m tkinter
@@ -464,9 +473,19 @@ Supporting foundations: Holland (1975), *Adaptation in Natural and Artificial Sy
 
 The related commercial application discussed in the project report is [QGenda Nurse & Staff Scheduling](https://www.qgenda.com/nurse-and-staff-scheduling-software/). Both address nurse scheduling and workforce requirements; RosterLab is distinct in exposing three AI solvers, penalty calculations, experimental controls and convergence analysis for academic evaluation. No claim is made that QGenda uses these same internal algorithms or that RosterLab offers equivalent clinical or enterprise capabilities.
 
-See the team's full project documentation for the expanded literature review, market comparison, algorithm flowcharts, experimental discussion and individual team contributions.
+## 13. Project documentation
 
-## 13. Conclusion
+The full academic report complements this README with the problem definition, literature review, related market applications, system architecture, algorithm flowcharts, implementation details, experimental results, discussion, GUI design and individual team contributions.
+
+| Document | Purpose |
+| --- | --- |
+| [Project report (PDF)](docs/Project_Report.pdf) | Final report for reading and academic assessment. |
+| [Project report (Word)](docs/Project_Report.docx) | Editable report, including the team contribution table. |
+| [System level block diagram](docs/System_Level_Block_Diagram.png) | Overview of the main system components and data flow. |
+
+The report includes the cover-sheet criteria and documentation guidelines cross-reference. The recorded results are provided separately in [`results/`](results/); the interactive application and experiment runner can be used to reproduce or extend the study.
+
+## 14. Conclusion
 
 The implementation demonstrates three different AI search strategies under one nurse rostering model. Backtracking provides systematic feasibility search, GA offers flexible population-based optimization, and MA combines evolutionary search with targeted local improvement. The saved results show that local search can improve evolutionary solution quality under approximately matched evaluation budgets, while Backtracking is especially efficient on the tested flexible baseline instances. The most appropriate approach depends on constraint tightness, the available computational budget and the required quality of the final roster.
 
