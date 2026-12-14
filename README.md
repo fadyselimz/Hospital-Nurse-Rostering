@@ -479,9 +479,9 @@ The full academic report complements this README with the problem definition, li
 
 | Document | Purpose |
 | --- | --- |
-| [Project report (PDF)](docs\Hospital_Nurse_Rostering_Restored_Report.pdf) | Final report for reading and academic assessment. |
-| [Project report (Word)](docs\Hospital_Nurse_Rostering_Restored_Report.docx) | Editable report, including the team contribution table. |
-| [System level block diagram](docs\system_level_block_diagram.png) | Overview of the main system components and data flow. |
+| [Project report (PDF)](docs/Hospital_Nurse_Rostering_Restored_Report.pdf) | Final report for reading and academic assessment. |
+| [Project report (Word)](docs/Hospital_Nurse_Rostering_Restored_Report.docx) | Editable report, including the team contribution table. |
+| [System level block diagram](docs/system_level_block_diagram.png) | Overview of the main system components and data flow. |
 
 The report includes the cover-sheet criteria and documentation guidelines cross-reference. The recorded results are provided separately in [`results/`](results/); the interactive application and experiment runner can be used to reproduce or extend the study.
 
